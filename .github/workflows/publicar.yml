@@ -1,0 +1,42 @@
+name: Testar e publicar
+on:
+  push:
+    branches: [pacote]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Conferir o arquivo
+        shell: bash
+        run: |
+          V=$(node -p "require('./pacote/versao.json').versao"); echo "V=$V" >> "$GITHUB_ENV"
+          [ "$(sha256sum "pacote/KarinaOrganiza-$V.zip" | cut -d' ' -f1)" = "$(node -p "require('./pacote/versao.json').sha256")" ]
+          npm i --no-save playwright-core@1
+      - name: Deixar o teste clicar no programa
+        shell: pwsh
+        run: |
+          foreach ($k in 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments','HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments') { New-Item $k -Force | Out-Null; New-ItemProperty $k -Name 'KarinaOrganiza.exe' -Value '--remote-debugging-port=9333' -Force | Out-Null }
+      - name: Usar o programa no Windows
+        shell: bash
+        timeout-minutes: 20
+        env: { SO: '' }
+        run: node teste/testar.mjs "pacote/KarinaOrganiza-$V.zip"
+      - name: Guardar as fotos do teste
+        if: always()
+        shell: bash
+        run: |
+          [ -d fotos ] || exit 0; cp -r fotos "$RUNNER_TEMP/f"; git checkout -q --orphan fotos; git rm -rfq --cached .; cp -r "$RUNNER_TEMP/f" ./f; git add -f f
+          git -c user.name=teste -c user.email=noreply@github.com commit -qm "Fotos do teste"; git push -qf origin fotos; git checkout -qf "$GITHUB_SHA"
+      - name: Publicar
+        if: ${{ success() && !contains(github.event.head_commit.message, 'ensaio') }}
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          node -e "const v=require('./pacote/versao.json');require('fs').writeFileSync('notas.md',v.notas.map((x)=>'- **'+x.n+'** ('+x.t+'): '+x.x).join('\n'))"
+          gh release create "v$V" "pacote/KarinaOrganiza-$V.zip" pacote/versao.json --target main --title "Karina Organiza $V" --notes-file notas.md --latest
