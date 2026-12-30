@@ -1,0 +1,22 @@
+{
+ "versao": "1.1.0",
+ "sha256": "16a88d61ca9733edf64636c0576d5e102230b6009e7e3084453915cbf14bfd84",
+ "tamanho": 10045092,
+ "notas": [
+  {
+   "t": "Melhoria",
+   "n": "Fotos só por ano",
+   "x": "as pastas de mês saíram. Todas as fotos do ano ficam juntas na pasta dele."
+  },
+  {
+   "t": "Correção",
+   "n": "Repetidas depois de Mover",
+   "x": "as repetidas que ficavam para trás eram tratadas como fotos novas na vez seguinte. Era erro do programa."
+  },
+  {
+   "t": "Novidade",
+   "n": "Juntar o que já estava por mês",
+   "x": "o que foi organizado na versão 1.0 muda para a pasta do ano, sem copiar de novo."
+  }
+ ]
+}
